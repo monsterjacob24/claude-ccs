@@ -1,0 +1,8 @@
+{
+  "channel": "external",
+  "packageName": "claude-ccs",
+  "packageManager": "npm",
+  "registry": "https://registry.npmjs.org",
+  "presetProfile": null,
+  "fallbackExampleProfile": null
+}

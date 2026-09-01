@@ -1,0 +1,10 @@
+.history
+node_modules
+.env
+.claude/settings.local.json
+dist
+*.log
+.DS_Store
+.env
+docs/
+.npmrc

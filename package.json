@@ -1,0 +1,37 @@
+{
+    "name": "claude-ccs",
+    "version": "0.17.1",
+    "description": "切换 Claude Code Provider 配置的 CLI 工具 / CLI tool to switch Claude Code provider configurations",
+    "license": "MIT",
+    "keywords": [
+        "claude",
+        "claude-code",
+        "provider",
+        "config",
+        "switcher",
+        "cli"
+    ],
+    "bin": {
+        "ccs": "bin/ccs.js"
+    },
+    "packageManager": "pnpm@8.9.0",
+    "scripts": {
+        "build": "tsc && node scripts/prepare-dist.js",
+        "dev": "tsc --watch",
+        "publish:npm": "node scripts/publish-npm.js"
+    },
+    "dependencies": {
+        "chalk": "^4.1.2",
+        "commander": "^10.0.1",
+        "inquirer": "^10.2.2",
+        "omelette": "^0.4.17"
+    },
+    "devDependencies": {
+        "@types/inquirer": "^9.0.10",
+        "@types/node": "^20.19.43",
+        "typescript": "^5.9.3"
+    },
+    "engines": {
+        "node": ">=18.0.0"
+    }
+}
