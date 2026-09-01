@@ -10,12 +10,20 @@ import {
   saveProjects,
 } from '../config/manager';
 import { showRestartReminder } from '../utils/messages';
+import { handleOnboardingAfterSwitch } from '../utils/onboarding';
+import { handleGitignoreAfterSwitch } from '../utils/gitignore';
 import { checkClaudeVersion, showVersionWarning } from '../utils/version';
 import { EXAMPLE_PROFILE_PREFIX } from '../constants';
 import type { Profile } from '../types';
 import { validateProfileWithDetails } from '../config/validator';
+import { t } from '../i18n';
 
 const SETTINGS_FILE = 'settings.local.json';
+
+export interface SwitchOptions {
+  /** false 时跳过 onboarding 自动修复（--no-onboarding-fix） */
+  onboardingFix?: boolean;
+}
 
 interface SettingsFile {
   env?: Record<string, string>;
@@ -33,18 +41,18 @@ async function readSettings(projectPath: string): Promise<SettingsFile> {
   try {
     content = await readFile(settingsPath, 'utf-8');
   } catch (error: any) {
-    console.log(chalk.red(`\n✗ 无法读取 ${settingsPath}: ${error.message}`));
-    console.log(chalk.gray('请检查文件权限后重试，避免配置被意外覆盖'));
+    console.log(
+      chalk.red(`\n✗ ${t('switch.readSettingsFailed', { path: settingsPath, message: error.message })}`)
+    );
+    console.log(chalk.gray(t('switch.readSettingsHint')));
     process.exit(1);
   }
 
   try {
     return JSON.parse(content);
   } catch {
-    console.log(chalk.red(`\n✗ ${settingsPath} 不是合法的 JSON 文件`));
-    console.log(
-      chalk.gray('请先手动修复该文件后重试，避免其中的配置被意外覆盖丢失')
-    );
+    console.log(chalk.red(`\n✗ ${t('switch.settingsInvalidJson', { path: settingsPath })}`));
+    console.log(chalk.gray(t('switch.settingsInvalidJsonHint')));
     process.exit(1);
   }
 }
@@ -130,7 +138,7 @@ async function selectProvider(
     {
       type: 'list',
       name: 'selected',
-      message: '选择 Provider:',
+      message: t('switch.selectProvider'),
       choices,
     },
   ]);
@@ -138,22 +146,25 @@ async function selectProvider(
   // 验证配置有效性
   const validation = validateProfileWithDetails(selected.profile);
   if (!validation.valid) {
-    console.log(chalk.red('\n✗ 配置验证失败：'));
+    console.log(chalk.red(`\n✗ ${t('switch.validationFailed')}`));
     validation.errors.forEach((error) => {
       console.log(chalk.red(`  - ${error}`));
     });
-    console.log(chalk.gray('\n请运行 ccs config 修复配置后重试'));
+    console.log(chalk.gray(`\n${t('switch.hintFixProfile')}`));
     return null;
   }
 
   return selected;
 }
 
-async function switchInProject(projectPath: string): Promise<void> {
+async function switchInProject(
+  projectPath: string,
+  options: SwitchOptions = {}
+): Promise<void> {
   const projectName = basename(projectPath);
 
-  console.log(chalk.cyan(`当前项目: ${projectName}`));
-  console.log(chalk.gray(`路径: ${projectPath}\n`));
+  console.log(chalk.cyan(t('common.projectLabel', { name: projectName })));
+  console.log(chalk.gray(`${t('common.pathLabel', { path: projectPath })}\n`));
 
   // 自动注册项目（如果还未注册）
   const projects = await getProjects();
@@ -184,7 +195,7 @@ async function switchInProject(projectPath: string): Promise<void> {
     });
 
     await saveProjects(existingProjects);
-    console.log(chalk.gray(`已自动注册项目: ${finalName}\n`));
+    console.log(chalk.gray(`${t('switch.autoRegistered', { name: finalName })}\n`));
   }
 
   // 加载 profiles
@@ -194,8 +205,8 @@ async function switchInProject(projectPath: string): Promise<void> {
   ).length;
 
   if (validProfileCount === 0) {
-    console.log(chalk.yellow('⚠️  还没有配置任何 Provider'));
-    console.log(chalk.gray('\n提示: 运行 ccs config 添加 Provider 配置'));
+    console.log(chalk.yellow(`⚠️  ${t('switch.noProfiles')}`));
+    console.log(chalk.gray(`\n${t('switch.hintAddProfile')}`));
     process.exit(1);
   }
 
@@ -227,7 +238,15 @@ async function switchInProject(projectPath: string): Promise<void> {
     await saveProjects(existingProjects);
   }
 
-  console.log(chalk.green(`\n✓ 已切换到 ${selected.name}`));
+  console.log(chalk.green(`\n✓ ${t('switch.switchedTo', { name: selected.name })}`));
+
+  // 第三方端点时确保 onboarding 已完成，避免首次启动闪退
+  await handleOnboardingAfterSwitch(selected.profile.ANTHROPIC_BASE_URL, {
+    fix: options.onboardingFix !== false,
+  });
+
+  // 检测 token 文件的 git 忽略状态，未忽略时提示
+  await handleGitignoreAfterSwitch(projectPath);
 
   // 检查 Claude Code 版本
   const versionInfo = await checkClaudeVersion();
@@ -236,13 +255,15 @@ async function switchInProject(projectPath: string): Promise<void> {
   showRestartReminder();
 }
 
-async function switchFromOutside(): Promise<void> {
+async function switchFromOutside(
+  options: SwitchOptions = {}
+): Promise<void> {
   // 加载 projects
   const projects = await getProjects();
 
   if (projects.length === 0) {
-    console.log(chalk.yellow('⚠️  还没有注册任何项目'));
-    console.log(chalk.gray('\n提示: 运行 ccs project scan 扫描并注册项目'));
+    console.log(chalk.yellow(`⚠️  ${t('switch.noProjects')}`));
+    console.log(chalk.gray(`\n${t('switch.hintScanProjects')}`));
     return;
   }
 
@@ -258,17 +279,15 @@ async function switchFromOutside(): Promise<void> {
     {
       type: 'list',
       name: 'selectedProject',
-      message: '选择项目:',
+      message: t('switch.selectProject'),
       choices: projectChoices,
     },
   ]);
 
   // 检查项目路径是否存在
   if (!existsSync(selectedProject.path)) {
-    console.log(chalk.red(`✗ 项目路径不存在: ${selectedProject.path}`));
-    console.log(
-      chalk.gray('\n提示: 运行 ccs project scan 重新扫描项目')
-    );
+    console.log(chalk.red(`✗ ${t('switch.projectPathMissing', { path: selectedProject.path })}`));
+    console.log(chalk.gray(`\n${t('switch.hintRescan')}`));
     return;
   }
 
@@ -279,8 +298,8 @@ async function switchFromOutside(): Promise<void> {
   ).length;
 
   if (validProfileCount === 0) {
-    console.log(chalk.yellow('⚠️  还没有配置任何 Provider'));
-    console.log(chalk.gray('\n提示: 运行 ccs config 添加 Provider 配置'));
+    console.log(chalk.yellow(`⚠️  ${t('switch.noProfiles')}`));
+    console.log(chalk.gray(`\n${t('switch.hintAddProfile')}`));
     return;
   }
 
@@ -313,8 +332,18 @@ async function switchFromOutside(): Promise<void> {
   }
 
   console.log(
-    chalk.green(`\n✓ 已为项目 ${selectedProject.name} 切换到 ${selected.name}`)
+    chalk.green(
+      `\n✓ ${t('switch.switchedForProject', { project: selectedProject.name, name: selected.name })}`
+    )
   );
+
+  // 第三方端点时确保 onboarding 已完成，避免首次启动闪退
+  await handleOnboardingAfterSwitch(selected.profile.ANTHROPIC_BASE_URL, {
+    fix: options.onboardingFix !== false,
+  });
+
+  // 检测 token 文件的 git 忽略状态，未忽略时提示
+  await handleGitignoreAfterSwitch(selectedProject.path);
 
   // 检查 Claude Code 版本
   const versionInfo = await checkClaudeVersion();
@@ -323,7 +352,9 @@ async function switchFromOutside(): Promise<void> {
   showRestartReminder();
 }
 
-export async function switchCommand(): Promise<void> {
+export async function switchCommand(
+  options: SwitchOptions = {}
+): Promise<void> {
   // 直接使用当前目录,不向上查找
   const currentDir = process.cwd();
   const currentDirName = basename(currentDir);
@@ -332,22 +363,22 @@ export async function switchCommand(): Promise<void> {
   // 检查当前目录是否有 .claude
   if (existsSync(claudeDir)) {
     // 当前目录已有 .claude,直接配置
-    await switchInProject(currentDir);
+    await switchInProject(currentDir, options);
   } else {
     // 当前目录没有 .claude,询问用户是否创建
     const { confirm } = await inquirer.prompt<{ confirm: boolean }>([
       {
         type: 'confirm',
         name: 'confirm',
-        message: `当前目录 (${currentDirName}) 没有 .claude 配置,是否创建?`,
+        message: t('switch.confirmCreate', { dir: currentDirName }),
         default: true,
       },
     ]);
 
     if (confirm) {
-      await switchInProject(currentDir);
+      await switchInProject(currentDir, options);
     } else {
-      console.log(chalk.gray('已取消'));
+      console.log(chalk.gray(t('common.cancelled')));
       process.exit(1);
     }
   }
