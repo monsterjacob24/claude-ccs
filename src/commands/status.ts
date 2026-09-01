@@ -8,13 +8,14 @@ import { ClaudeSettings, Profile } from '../types';
 import { getShellInfo, isSupportedShell } from '../utils/shell-detector';
 import { isInstalled } from '../utils/shell-config';
 import { getTemplateVersion } from '../templates/shell-functions';
+import { t } from '../i18n';
 
 function maskToken(token: string): string {
   if (token.length <= 13) return '***';
   return `${token.slice(0, 10)}***${token.slice(-3)}`;
 }
 
-function matchProfile(
+export function matchProfile(
   env: Record<string, string>,
   profiles: Record<string, Profile>
 ): string | null {
@@ -40,9 +41,9 @@ export async function statusCommand(options?: { shell?: boolean }): Promise<void
   }
 
   if (!(await isInProject())) {
-    console.log(chalk.yellow('⚠️  当前不在项目目录中'));
-    console.log(chalk.gray('\n提示: 请在包含 .claude/ 目录的项目中运行此命令'));
-    console.log(chalk.gray('或使用 ccs project list 查看所有已注册项目'));
+    console.log(chalk.yellow(`⚠️  ${t('doctor.notInProject')}`));
+    console.log(chalk.gray(`\n${t('doctor.notInProjectHint')}`));
+    console.log(chalk.gray(t('status.useProjectList')));
     return;
   }
 
@@ -52,12 +53,12 @@ export async function statusCommand(options?: { shell?: boolean }): Promise<void
   const projectName = basename(projectRoot);
   const settingsPath = getClaudeSettingsPath(projectRoot);
 
-  console.log(chalk.cyan(`项目: ${projectName}`));
-  console.log(chalk.gray(`路径: ${projectRoot}\n`));
+  console.log(chalk.cyan(t('common.projectLabel', { name: projectName })));
+  console.log(chalk.gray(`${t('common.pathLabel', { path: projectRoot })}\n`));
 
   if (!existsSync(settingsPath)) {
-    console.log(chalk.yellow('⚠️  当前项目未配置 Provider'));
-    console.log(chalk.gray('提示: 运行 ccs 来选择 Provider'));
+    console.log(chalk.yellow(`⚠️  ${t('status.notConfigured')}`));
+    console.log(chalk.gray(t('status.hintSwitch')));
     return;
   }
 
@@ -65,20 +66,22 @@ export async function statusCommand(options?: { shell?: boolean }): Promise<void
   try {
     settings = await readJSON<ClaudeSettings>(settingsPath);
   } catch {
-    console.log(chalk.red('❌ 配置文件格式错误'));
+    console.log(chalk.red(`❌ ${t('status.invalidJson')}`));
     return;
   }
 
   if (!settings.env || Object.keys(settings.env).length === 0) {
-    console.log(chalk.yellow('⚠️  当前项目未配置 Provider'));
-    console.log(chalk.gray('提示: 运行 ccs 来选择 Provider'));
+    console.log(chalk.yellow(`⚠️  ${t('status.notConfigured')}`));
+    console.log(chalk.gray(t('status.hintSwitch')));
     return;
   }
 
-  console.log(chalk.white('当前配置:'));
+  console.log(chalk.white(t('status.currentConfig')));
   for (const [key, value] of Object.entries(settings.env)) {
     if (key === 'ANTHROPIC_AUTH_TOKEN') {
-      console.log(chalk.gray(`  ${key}: ${maskToken(value)} (已隐藏)`));
+      console.log(
+        chalk.gray(`  ${key}: ${maskToken(value)} (${t('common.hidden')})`)
+      );
     } else {
       console.log(chalk.gray(`  ${key}: ${value}`));
     }
@@ -88,9 +91,9 @@ export async function statusCommand(options?: { shell?: boolean }): Promise<void
   const matched = matchProfile(settings.env, profiles);
 
   if (matched) {
-    console.log(chalk.green(`\n匹配的 Profile: ${matched}`));
+    console.log(chalk.green(`\n${t('status.matchedProfile', { name: matched })}`));
   } else {
-    console.log(chalk.yellow('\n⚠️  当前配置不匹配任何已保存的 Profile'));
+    console.log(chalk.yellow(`\n⚠️  ${t('doctor.profileUnmatchedName')}`));
   }
 }
 
@@ -98,38 +101,42 @@ export async function statusCommand(options?: { shell?: boolean }): Promise<void
  * 显示 Shell 集成状态
  */
 async function showShellStatus(): Promise<void> {
-  console.log(chalk.blue('🔧 CCS Shell 集成状态\n'));
+  console.log(chalk.blue(`🔧 ${t('status.shell.title')}\n`));
 
   const shellInfo = getShellInfo();
 
-  console.log(chalk.white('Shell 信息:'));
-  console.log(chalk.gray(`  类型: ${shellInfo.type}`));
-  console.log(chalk.gray(`  配置文件: ${shellInfo.configPath}`));
-  console.log(chalk.gray(`  文件存在: ${shellInfo.exists ? '是' : '否'}`));
-  console.log(chalk.gray(`  可写入: ${shellInfo.writable ? '是' : '否'}\n`));
+  console.log(chalk.white(`${t('status.shell.info')}`));
+  console.log(chalk.gray(`  ${t('status.shell.type', { type: shellInfo.type })}`));
+  console.log(chalk.gray(`  ${t('status.shell.configFile', { path: shellInfo.configPath })}`));
+  console.log(
+    chalk.gray(`  ${t('status.shell.exists', { value: shellInfo.exists ? t('common.yes') : t('common.no') })}`)
+  );
+  console.log(
+    chalk.gray(`  ${t('status.shell.writable', { value: shellInfo.writable ? t('common.yes') : t('common.no') })}\n`)
+  );
 
   if (!isSupportedShell(shellInfo.type)) {
-    console.log(chalk.red('❌ 不支持的 Shell'));
-    console.log(chalk.gray('支持的 Shell: bash, zsh, fish'));
+    console.log(chalk.red(`❌ ${t('status.shell.unsupported')}`));
+    console.log(chalk.gray(t('status.shell.supportedList')));
     return;
   }
 
   if (!shellInfo.exists) {
-    console.log(chalk.yellow('⚠️  配置文件未找到'));
-    console.log(chalk.gray('无法安装 CCS 集成'));
+    console.log(chalk.yellow(`⚠️  ${t('status.shell.configMissing')}`));
+    console.log(chalk.gray(t('status.shell.cannotInstall')));
     return;
   }
 
   const installed = isInstalled(shellInfo.configPath);
 
   if (installed) {
-    console.log(chalk.green('✅ 状态: 已安装'));
-    console.log(chalk.gray(`   版本: ${getTemplateVersion()}\n`));
-    console.log(chalk.gray('卸载命令:'));
-    console.log(chalk.cyan('  ccs uninstall'));
+    console.log(chalk.green(`✅ ${t('status.shell.installed')}`));
+    console.log(chalk.gray(`   ${t('common.versionLabel', { version: getTemplateVersion() })}\n`));
+    console.log(chalk.gray(`${t('status.shell.uninstallCommand')}`));
+    console.log(chalk.cyan('  ccs teardown'));
   } else {
-    console.log(chalk.yellow('⚠️  状态: 未安装\n'));
-    console.log(chalk.gray('安装命令:'));
-    console.log(chalk.cyan('  ccs install'));
+    console.log(chalk.yellow(`⚠️  ${t('status.shell.notInstalled')}\n`));
+    console.log(chalk.gray(`${t('status.shell.installCommand')}`));
+    console.log(chalk.cyan('  ccs setup'));
   }
 }
