@@ -3,6 +3,7 @@ import { promisify } from 'util';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import chalk from 'chalk';
+import { t } from '../i18n';
 
 const execAsync = promisify(exec);
 
@@ -49,7 +50,7 @@ export async function checkClaudeVersion(): Promise<VersionInfo | null> {
 
     let warning: string | undefined;
     if (!isSupported) {
-      warning = `检测到 Claude Code v${version},建议升级到 v2.0.1 或更高版本以确保配置正常工作`;
+      warning = t('version.tooLow', { version });
     }
 
     return {
@@ -68,23 +69,13 @@ export async function checkClaudeVersion(): Promise<VersionInfo | null> {
  */
 export function showVersionWarning(versionInfo: VersionInfo | null): void {
   if (!versionInfo) {
-    console.log(
-      chalk.yellow(
-        '\n⚠️  无法检测 Claude Code 版本,请确保已安装 Claude Code >= v2.0.1'
-      )
-    );
-    console.log(
-      chalk.gray('  检查版本: claude --version')
-    );
+    console.log(chalk.yellow(`\n⚠️  ${t('version.undetected')}`));
+    console.log(chalk.gray(`  ${t('version.checkCommand')}`));
     return;
   }
 
   if (!versionInfo.isSupported && versionInfo.warning) {
     console.log(chalk.yellow(`\n⚠️  ${versionInfo.warning}`));
-    console.log(
-      chalk.gray(
-        '  在 v2.0.1 之前的版本中,环境变量优先级高于 settings.json,可能导致配置无法生效'
-      )
-    );
+    console.log(chalk.gray(`  ${t('version.preV2Note')}`));
   }
 }

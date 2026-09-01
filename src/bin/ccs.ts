@@ -40,12 +40,14 @@ import chalk from 'chalk';
 import { initConfig } from '../config/manager';
 import { configCommand } from '../commands/config';
 import { statusCommand } from '../commands/status';
+import { doctorCommand } from '../commands/doctor';
 import { switchCommand } from '../commands/switch';
 import { helpCommand } from '../commands/help';
 import { scanCommand } from '../commands/project/scan';
 import { listCommand } from '../commands/project/list';
 import { syncEnvCommand } from '../commands/config-sync';
 import { configEditorCommand } from '../commands/config-editor';
+import { configLangCommand } from '../commands/config-lang';
 import { completionInstallCommand, completionUninstallCommand } from '../commands/completion';
 import { installCommand } from '../commands/install';
 import { uninstallCommand } from '../commands/uninstall';
@@ -56,16 +58,18 @@ import { maybeNotifyAndScheduleCheck, maybeShowChangelog, performUpdateCheck, se
 import { setupCompletion } from '../completion/index';
 import { installCompletion } from '../completion/installer';
 import { getVersion } from '../utils/version';
+import { t } from '../i18n';
 
 const program = new Command();
 
 program
   .name('ccs')
   .description('Claude Code Configuration Switcher')
-  .version(getVersion(), '-v, --version', '显示版本号')
+  .version(getVersion(), '-v, --version', t('help.opt.version'))
+  .option('--no-onboarding-fix', t('bin.onboardingFixOpt'))
   .action(async () => {
     try {
-      await switchCommand();
+      await switchCommand(program.opts());
     } catch (error: any) {
       console.error('Error:', error.message);
       process.exit(1);
@@ -75,11 +79,11 @@ program
 // config 命令
 const configCmd = program
   .command('config')
-  .description('配置管理');
+  .description(t('bin.desc.config'));
 
 configCmd
   .command('sync-env')
-  .description('从 shell 环境变量同步配置')
+  .description(t('bin.desc.syncEnv'))
   .action(async () => {
     try {
       await syncEnvCommand();
@@ -91,10 +95,22 @@ configCmd
 
 configCmd
   .command('editor [name]')
-  .description('设置默认编辑器（用于打开配置文件）')
+  .description(t('bin.desc.editor'))
   .action(async (name?: string) => {
     try {
       await configEditorCommand(name);
+    } catch (error: any) {
+      console.error('Error:', error.message);
+      process.exit(1);
+    }
+  });
+
+configCmd
+  .command('lang [value]')
+  .description(t('bin.desc.lang'))
+  .action(async (value?: string) => {
+    try {
+      await configLangCommand(value);
     } catch (error: any) {
       console.error('Error:', error.message);
       process.exit(1);
@@ -115,8 +131,8 @@ configCmd
 // status 命令
 program
   .command('status')
-  .description('查看当前项目的 Provider 配置')
-  .option('--shell', '查看 Shell 集成状态')
+  .description(t('bin.desc.status'))
+  .option('--shell', t('bin.opt.shell'))
   .action(async (options) => {
     try {
       await statusCommand(options);
@@ -126,10 +142,23 @@ program
     }
   });
 
+// doctor 命令
+program
+  .command('doctor')
+  .description(t('bin.desc.doctor'))
+  .action(async () => {
+    try {
+      await doctorCommand();
+    } catch (error: any) {
+      console.error('Error:', error.message);
+      process.exit(1);
+    }
+  });
+
 // help 命令
 program
   .command('help')
-  .description('显示帮助信息')
+  .description(t('help.opt.help'))
   .action(async () => {
     try {
       await helpCommand();
@@ -142,8 +171,8 @@ program
 // scan 命令 (project scan 的快捷方式)
 program
   .command('scan [dir]')
-  .description('扫描并注册项目 (project scan 的快捷方式)')
-  .option('-y, --yes', '自动确认注册')
+  .description(t('bin.desc.scanShortcut'))
+  .option('-y, --yes', t('bin.opt.yes'))
   .action(async (dir?: string, options?: { yes?: boolean }) => {
     try {
       await scanCommand(dir, options);
@@ -154,12 +183,12 @@ program
   });
 
 // project 命令
-const project = program.command('project').description('项目管理');
+const project = program.command('project').description(t('bin.desc.project'));
 
 project
   .command('scan [dir]')
-  .description('扫描并注册项目')
-  .option('-y, --yes', '自动确认注册')
+  .description(t('help.cmd.scan'))
+  .option('-y, --yes', t('bin.opt.yes'))
   .action(async (dir?: string, options?: { yes?: boolean }) => {
     try {
       await scanCommand(dir, options);
@@ -171,7 +200,7 @@ project
 
 project
   .command('list')
-  .description('列出已注册的项目')
+  .description(t('help.cmd.list'))
   .action(async () => {
     try {
       await listCommand();
@@ -182,11 +211,11 @@ project
   });
 
 // completion 命令
-const completion = program.command('completion').description('Shell 补全管理');
+const completion = program.command('completion').description(t('bin.desc.completion'));
 
 completion
   .command('install')
-  .description('安装 Shell 补全')
+  .description(t('bin.desc.completionInstall'))
   .action(async () => {
     try {
       await completionInstallCommand();
@@ -198,7 +227,7 @@ completion
 
 completion
   .command('uninstall')
-  .description('卸载 Shell 补全')
+  .description(t('bin.desc.completionUninstall'))
   .action(async () => {
     try {
       await completionUninstallCommand();
@@ -211,10 +240,10 @@ completion
 // setup 命令（推荐使用）
 program
   .command('setup')
-  .description('设置 Shell 集成（自动在 claude 命令前运行 ccs）')
-  .option('-f, --force', '跳过所有确认提示')
-  .option('--no-backup', '跳过备份步骤')
-  .option('--dry-run', '预览模式，不实际修改文件')
+  .description(t('bin.desc.setup'))
+  .option('-f, --force', t('bin.opt.force'))
+  .option('--no-backup', t('bin.opt.noBackup'))
+  .option('--dry-run', t('bin.opt.dryRun'))
   .action(async (options) => {
     try {
       await setupCommand(options);
@@ -227,10 +256,10 @@ program
 // install 命令（已废弃，保留向后兼容）
 program
   .command('install')
-  .description('[已废弃] 使用 setup 代替')
-  .option('-f, --force', '跳过所有确认提示')
-  .option('--no-backup', '跳过备份步骤')
-  .option('--dry-run', '预览模式，不实际修改文件')
+  .description(t('bin.desc.installDeprecated'))
+  .option('-f, --force', t('bin.opt.force'))
+  .option('--no-backup', t('bin.opt.noBackup'))
+  .option('--dry-run', t('bin.opt.dryRun'))
   .action(async (options) => {
     try {
       await installCommand(options);
@@ -243,9 +272,9 @@ program
 // teardown 命令（推荐使用）
 program
   .command('teardown')
-  .description('移除 Shell 集成')
-  .option('-f, --force', '跳过所有确认提示')
-  .option('--keep-alias', '保持原有 alias 被注释，不恢复')
+  .description(t('bin.desc.teardown'))
+  .option('-f, --force', t('bin.opt.force'))
+  .option('--keep-alias', t('bin.opt.keepAlias'))
   .action(async (options) => {
     try {
       await teardownCommand(options);
@@ -258,9 +287,9 @@ program
 // uninstall 命令（已废弃，保留向后兼容）
 program
   .command('uninstall')
-  .description('[已废弃] 使用 teardown 代替')
-  .option('-f, --force', '跳过所有确认提示')
-  .option('--keep-alias', '保持原有 alias 被注释，不恢复')
+  .description(t('bin.desc.uninstallDeprecated'))
+  .option('-f, --force', t('bin.opt.force'))
+  .option('--keep-alias', t('bin.opt.keepAlias'))
   .action(async (options) => {
     try {
       await uninstallCommand(options);
@@ -273,18 +302,18 @@ program
 // update 命令
 program
   .command('update')
-  .description('更新 CCS 到最新版本')
-  .option('--interval <hours>', '设置静默版本检查的间隔（小时）')
+  .description(t('bin.desc.update'))
+  .option('--interval <hours>', t('bin.opt.interval'))
   .action(async (options: { interval?: string }) => {
     try {
       if (options.interval !== undefined) {
         const hours = Number(options.interval);
         if (!Number.isFinite(hours) || hours <= 0) {
-          console.error(chalk.red('错误: --interval 必须是正数'));
+          console.error(chalk.red(t('bin.intervalError')));
           process.exit(1);
         }
         await setUpdateIntervalHours(hours);
-        console.log(chalk.green(`✓ 已设置版本检查间隔为 ${hours} 小时`));
+        console.log(chalk.green(`✓ ${t('bin.intervalSet', { hours })}`));
         return;
       }
       await updateCommand();
@@ -297,7 +326,7 @@ program
 // 隐藏子命令：后台版本检查（内部使用，不在 help/补全中显示）
 program
   .command('_check-update', { hidden: true })
-  .description('后台版本检查（内部使用）')
+  .description(t('bin.desc.checkUpdate'))
   .action(async () => {
     try {
       await performUpdateCheck();
@@ -333,7 +362,7 @@ process.on('unhandledRejection', (error: any) => {
         : shell === 'bash'
         ? '~/.bashrc'
         : '~/.config/fish/config.fish';
-      console.log(chalk.gray(`\n💡 提示: 补全已安装，执行以下命令使补全生效：`));
+      console.log(chalk.gray(`\n💡 ${t('bin.completionInstalled')}`));
       console.log(chalk.cyan(`   source ${configPath}\n`));
     }
 
@@ -355,8 +384,8 @@ process.on('unhandledRejection', (error: any) => {
 
     // 解析命令
     program.on('command:*', (operands: string[]) => {
-      console.error(chalk.red(`错误: 未知命令 '${operands[0]}'`));
-      console.log(chalk.gray(`\n运行 'ccs --help' 查看可用命令`));
+      console.error(chalk.red(t('bin.unknownCommand', { cmd: operands[0] })));
+      console.log(chalk.gray(`\n${t('bin.unknownCommandHint')}`));
       process.exit(1);
     });
 

@@ -4,6 +4,7 @@ import { loadConfig, saveConfig } from '../config/manager';
 import { readShellEnv } from '../utils/shell-env';
 import { validateProfileWithDetails } from '../config/validator';
 import { SHELL_ENV_PROFILE_KEY } from '../constants';
+import { t } from '../i18n';
 import type { Profile } from '../types';
 
 /**
@@ -25,21 +26,25 @@ function compareShellWithProfiles(
 }
 
 export async function syncEnvCommand(): Promise<void> {
-  console.log(chalk.cyan('正在读取 shell 环境变量...\n'));
+  console.log(chalk.cyan(`${t('configSync.reading')}\n`));
 
   // 读取 shell 环境变量
   const shellEnv = readShellEnv();
 
   if (!shellEnv || !shellEnv.ANTHROPIC_BASE_URL) {
-    console.log(chalk.yellow('⚠️  未检测到 shell 环境变量'));
-    console.log(chalk.gray('请确保在 shell 配置文件（如 .zshrc、.bashrc）中设置了 ANTHROPIC_BASE_URL'));
+    console.log(chalk.yellow(`⚠️  ${t('configSync.noEnv')}`));
+    console.log(chalk.gray(t('configSync.noEnvHint')));
     return;
   }
 
-  console.log(chalk.gray('检测到以下环境变量：'));
+  console.log(chalk.gray(t('configSync.detected')));
   console.log(chalk.gray(`  ANTHROPIC_BASE_URL: ${shellEnv.ANTHROPIC_BASE_URL}`));
-  console.log(chalk.gray(`  ANTHROPIC_AUTH_TOKEN: ${shellEnv.ANTHROPIC_AUTH_TOKEN ? '***' : '(未设置)'}`));
-  console.log(chalk.gray(`  ANTHROPIC_MODEL: ${shellEnv.ANTHROPIC_MODEL || '(未设置)'}\n`));
+  console.log(
+    chalk.gray(`  ANTHROPIC_AUTH_TOKEN: ${shellEnv.ANTHROPIC_AUTH_TOKEN ? '***' : t('configSync.notSet')}`)
+  );
+  console.log(
+    chalk.gray(`  ANTHROPIC_MODEL: ${shellEnv.ANTHROPIC_MODEL || t('configSync.notSet')}\n`)
+  );
 
   // 验证配置（仅警告）
   const tempProfile: Profile = {
@@ -50,11 +55,11 @@ export async function syncEnvCommand(): Promise<void> {
 
   const validation = validateProfileWithDetails(tempProfile);
   if (!validation.valid) {
-    console.log(chalk.yellow('⚠️  配置验证警告：'));
+    console.log(chalk.yellow(`⚠️  ${t('configSync.validationWarn')}`));
     validation.errors.forEach((error) => {
       console.log(chalk.yellow(`  - ${error}`));
     });
-    console.log(chalk.gray('建议修复后再同步\n'));
+    console.log(chalk.gray(`${t('configSync.fixFirst')}\n`));
   }
 
   // 加载现有配置
@@ -64,7 +69,9 @@ export async function syncEnvCommand(): Promise<void> {
   const comparison = compareShellWithProfiles(shellEnv, config.profiles);
 
   if (comparison.hasMatch) {
-    console.log(chalk.green(`✓ 配置已存在于 profile: ${comparison.matchingProfile}`));
+    console.log(
+      chalk.green(`✓ ${t('configSync.alreadyExists', { name: comparison.matchingProfile! })}`)
+    );
     return;
   }
 
@@ -73,17 +80,17 @@ export async function syncEnvCommand(): Promise<void> {
     {
       type: 'list',
       name: 'action',
-      message: 'Shell 环境变量与现有配置不匹配，请选择操作：',
+      message: t('configSync.chooseAction'),
       choices: [
-        { name: '创建新 profile', value: 'create' },
-        { name: '更新现有 profile', value: 'update' },
-        { name: '取消', value: 'cancel' },
+        { name: t('configSync.create'), value: 'create' },
+        { name: t('configSync.update'), value: 'update' },
+        { name: t('configSync.cancel'), value: 'cancel' },
       ],
     },
   ]);
 
   if (action === 'cancel') {
-    console.log(chalk.gray('已取消操作'));
+    console.log(chalk.gray(t('configSync.cancelled')));
     return;
   }
 
@@ -96,13 +103,13 @@ export async function syncEnvCommand(): Promise<void> {
     };
 
     await saveConfig(config);
-    console.log(chalk.green(`\n✓ 已创建新 profile: ${SHELL_ENV_PROFILE_KEY}`));
+    console.log(chalk.green(`\n✓ ${t('configSync.created', { name: SHELL_ENV_PROFILE_KEY })}`));
   } else if (action === 'update') {
     // 更新现有 profile
     const profileNames = Object.keys(config.profiles);
 
     if (profileNames.length === 0) {
-      console.log(chalk.yellow('⚠️  没有可更新的 profile'));
+      console.log(chalk.yellow(`⚠️  ${t('configSync.noProfiles')}`));
       return;
     }
 
@@ -110,7 +117,7 @@ export async function syncEnvCommand(): Promise<void> {
       {
         type: 'list',
         name: 'targetProfile',
-        message: '选择要更新的 profile：',
+        message: t('configSync.selectProfile'),
         choices: profileNames,
       },
     ]);
@@ -124,6 +131,6 @@ export async function syncEnvCommand(): Promise<void> {
     };
 
     await saveConfig(config);
-    console.log(chalk.green(`\n✓ 已更新 profile: ${targetProfile}`));
+    console.log(chalk.green(`\n✓ ${t('configSync.updated', { name: targetProfile })}`));
   }
 }

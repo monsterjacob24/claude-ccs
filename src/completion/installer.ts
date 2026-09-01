@@ -5,6 +5,7 @@ import chalk from 'chalk';
 import type { ShellType, CompletionStatus } from '../types/index.js';
 import { COMPLETION_START_MARKER, COMPLETION_END_MARKER } from '../constants.js';
 import { generateZshCompletion } from './zsh-completion.js';
+import { t } from '../i18n/index.js';
 
 /**
  * 检测当前 Shell 类型
@@ -118,8 +119,8 @@ export async function installCompletion(silent: boolean = false): Promise<boolea
 
     if (shell === 'unknown') {
       if (!silent) {
-        console.log(chalk.red('✗ 不支持的 Shell 类型'));
-        console.log(chalk.gray('请手动添加以下内容到您的 Shell 配置文件：'));
+        console.log(chalk.red(`✗ ${t('completion.unsupportedShell')}`));
+        console.log(chalk.gray(t('completion.manualAdd')));
         console.log(chalk.cyan('eval "$(ccs completion --shell bash)"'));
       }
       return false;
@@ -162,18 +163,18 @@ export async function installCompletion(silent: boolean = false): Promise<boolea
 
     // 静默模式下只返回是否首次安装
     if (!silent) {
-      console.log(chalk.green(`✓ Shell 补全已安装到 ${configPath}`));
-      console.log(chalk.gray(`ℹ️  执行 'source ${configPath}' 或重启终端使补全生效`));
+      console.log(chalk.green(`✓ ${t('completion.installed', { path: configPath })}`));
+      console.log(chalk.gray(`ℹ️  ${t('completion.sourceHint', { path: configPath })}`));
     }
 
     return isFirstInstall;
   } catch (error) {
     if (!silent) {
-      console.log(chalk.yellow('⚠️  无法自动安装 Shell 补全'));
+      console.log(chalk.yellow(`⚠️  ${t('completion.cannotAuto')}`));
       if (error instanceof Error) {
-        console.log(chalk.gray(`原因: ${error.message}`));
+        console.log(chalk.gray(t('completion.reason', { message: error.message })));
       }
-      console.log(chalk.gray('您可以稍后手动执行: ccs completion install'));
+      console.log(chalk.gray(t('completion.manualLater')));
     }
     return false;
   }
@@ -188,7 +189,7 @@ export async function uninstallCompletion(silent: boolean = false): Promise<void
 
     if (shell === 'unknown') {
       if (!silent) {
-        console.log(chalk.red('✗ 不支持的 Shell 类型'));
+        console.log(chalk.red(`✗ ${t('completion.unsupportedShell')}`));
       }
       return;
     }
@@ -197,7 +198,7 @@ export async function uninstallCompletion(silent: boolean = false): Promise<void
 
     if (!existsSync(configPath)) {
       if (!silent) {
-        console.log(chalk.gray('ℹ️  Shell 补全未安装'));
+        console.log(chalk.gray(`ℹ️  ${t('completion.notInstalled')}`));
       }
       return;
     }
@@ -207,7 +208,7 @@ export async function uninstallCompletion(silent: boolean = false): Promise<void
     // 检查是否包含补全标记
     if (!content.includes(COMPLETION_START_MARKER)) {
       if (!silent) {
-        console.log(chalk.gray('ℹ️  Shell 补全未安装'));
+        console.log(chalk.gray(`ℹ️  ${t('completion.notInstalled')}`));
       }
       return;
     }
@@ -218,7 +219,7 @@ export async function uninstallCompletion(silent: boolean = false): Promise<void
 
     if (startIndex === -1 || endIndex === -1) {
       if (!silent) {
-        console.log(chalk.red('✗ 无法找到完整的补全脚本标记'));
+        console.log(chalk.red(`✗ ${t('completion.markerMissing')}`));
       }
       return;
     }
@@ -240,14 +241,14 @@ export async function uninstallCompletion(silent: boolean = false): Promise<void
     writeFileSync(configPath, newContent, 'utf-8');
 
     if (!silent) {
-      console.log(chalk.green('✓ Shell 补全已卸载'));
-      console.log(chalk.gray(`ℹ️  执行 'source ${configPath}' 或重启终端使更改生效`));
+      console.log(chalk.green(`✓ ${t('completion.uninstalled')}`));
+      console.log(chalk.gray(`ℹ️  ${t('completion.sourceHintReload', { path: configPath })}`));
     }
   } catch (error) {
     if (!silent) {
-      console.log(chalk.red('✗ 卸载失败'));
+      console.log(chalk.red(`✗ ${t('completion.uninstallFailed')}`));
       if (error instanceof Error) {
-        console.log(chalk.gray(`原因: ${error.message}`));
+        console.log(chalk.gray(t('completion.reason', { message: error.message })));
       }
     }
   }

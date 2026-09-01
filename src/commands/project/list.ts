@@ -4,6 +4,7 @@ import { join } from 'path';
 import { getProjects, getProfiles } from '../../config/manager';
 import { readJSON } from '../../utils/file';
 import { formatRelativeTime } from '../../utils/time';
+import { t } from '../../i18n';
 import { ClaudeSettings, Profile } from '../../types';
 
 function matchProfile(
@@ -31,19 +32,19 @@ async function getProjectProvider(
   const settingsPath = join(projectPath, '.claude', 'settings.local.json');
 
   if (!existsSync(settingsPath)) {
-    return chalk.gray('未配置');
+    return chalk.gray(t('list.notConfigured'));
   }
 
   try {
     const settings = await readJSON<ClaudeSettings>(settingsPath);
     if (!settings.env || Object.keys(settings.env).length === 0) {
-      return chalk.gray('未配置');
+      return chalk.gray(t('list.notConfigured'));
     }
 
     const matched = matchProfile(settings.env, profiles);
-    return matched ? chalk.green(matched) : chalk.yellow('未知');
+    return matched ? chalk.green(matched) : chalk.yellow(t('list.unknown'));
   } catch {
-    return chalk.gray('未配置');
+    return chalk.gray(t('list.notConfigured'));
   }
 }
 
@@ -51,12 +52,12 @@ export async function listCommand(): Promise<void> {
   const projects = await getProjects();
 
   if (projects.length === 0) {
-    console.log(chalk.yellow('还没有注册任何项目'));
-    console.log(chalk.gray('\n提示: 运行 ccs project scan 扫描并注册项目'));
+    console.log(chalk.yellow(`⚠️  ${t('switch.noProjects')}`));
+    console.log(chalk.gray(`\n${t('switch.hintScanProjects')}`));
     return;
   }
 
-  console.log(chalk.cyan(`已注册的项目 (${projects.length}):\n`));
+  console.log(chalk.cyan(`${t('list.title', { count: projects.length })}:\n`));
 
   const profiles = await getProfiles();
 

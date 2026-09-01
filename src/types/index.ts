@@ -31,6 +31,8 @@ export interface Config {
   editor?: string;
   // 是否已完成 editor 字段的懒初始化（区分"从未配置"与"用户主动清除"）
   editorResolved?: boolean;
+  // 界面语言：auto（跟随系统检测，默认）| zh | en
+  lang?: 'auto' | 'zh' | 'en';
 }
 
 export interface ProjectInfo {

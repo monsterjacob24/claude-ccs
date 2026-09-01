@@ -3,6 +3,7 @@ import { promisify } from 'util';
 import chalk from 'chalk';
 import { EDITORS } from '../constants';
 import { loadConfig, saveConfig } from '../config/manager';
+import { t } from '../i18n';
 
 const execAsync = promisify(exec);
 
@@ -51,9 +52,7 @@ export async function resolveEditor(): Promise<string | null> {
     if (await isEditorAvailable(config.editor)) {
       return config.editor;
     }
-    console.log(
-      chalk.yellow(`⚠️  配置的编辑器 '${config.editor}' 未在 PATH 中找到，回退自动检测`)
-    );
+    console.log(chalk.yellow(`⚠️  ${t('editor.configuredMissing', { editor: config.editor })}`));
   }
   return detectEditor();
 }
@@ -84,7 +83,11 @@ export async function ensureEditorConfigured(): Promise<void> {
   const next = { ...config, editorResolved: true };
   if (detected) {
     next.editor = detected;
-    console.log(chalk.gray(`💡 已自动设置默认编辑器: ${chalk.cyan(detected)}（可通过 ${chalk.cyan('ccs config editor')} 修改）`));
+    console.log(
+      chalk.gray(
+        `💡 ${t('editor.autoSet', { editor: chalk.cyan(detected), cmd: chalk.cyan('ccs config editor') })}`
+      )
+    );
   }
   await saveConfig(next);
 }

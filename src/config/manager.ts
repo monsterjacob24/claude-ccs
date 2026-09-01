@@ -8,6 +8,7 @@ import { readJSON, writeJSON } from '../utils/file';
 import { validateConfig } from './validator';
 import { readShellEnv } from '../utils/shell-env';
 import chalk from 'chalk';
+import { t } from '../i18n';
 
 export async function loadConfig(): Promise<Config> {
   if (!existsSync(CONFIG_FILE)) {
@@ -61,6 +62,13 @@ export async function setEditor(editor: string | null): Promise<void> {
   await saveConfig(config);
 }
 
+/** 设置界面语言（写入 config.json 顶层 lang 字段） */
+export async function setLang(lang: 'auto' | 'zh' | 'en'): Promise<void> {
+  const config = await loadConfig();
+  config.lang = lang;
+  await saveConfig(config);
+}
+
 export async function saveProjects(projects: Projects): Promise<void> {
   await writeJSON(PROJECTS_FILE, projects);
 }
@@ -77,12 +85,12 @@ export async function initConfig(): Promise<void> {
     if (BUILD_CONFIG.presetProfile) {
       const { key, ...preset } = BUILD_CONFIG.presetProfile;
       profiles[key] = { ...preset } as Profile;
-      console.log(chalk.green(`✓ 已添加预设配置 (${key})`));
+      console.log(chalk.green(`✓ ${t('manager.presetAdded', { key })}`));
     }
 
     if (shellEnv && shellEnv.ANTHROPIC_BASE_URL && shellEnv.ANTHROPIC_AUTH_TOKEN) {
       // 成功读取到完整的环境变量配置
-      console.log(chalk.green('✓ 已从 shell 环境变量导入配置'));
+      console.log(chalk.green(`✓ ${t('manager.importedFromShell')}`));
       profiles[SHELL_DEFAULT_PROFILE_KEY] = {
         ANTHROPIC_BASE_URL: shellEnv.ANTHROPIC_BASE_URL,
         ANTHROPIC_AUTH_TOKEN: shellEnv.ANTHROPIC_AUTH_TOKEN,
@@ -90,12 +98,12 @@ export async function initConfig(): Promise<void> {
       };
     } else if (BUILD_CONFIG.fallbackExampleProfile) {
       // 未检测到环境变量，添加示例配置（外网为 null，走 else 分支留空）
-      console.log(chalk.gray('ℹ️  未检测到 shell 环境变量，已创建示例配置'));
+      console.log(chalk.gray(`ℹ️  ${t('manager.exampleCreated')}`));
       const { key, ...example } = BUILD_CONFIG.fallbackExampleProfile;
       profiles[key] = { ...example } as Profile;
     } else {
       // 外网：不预设任何 provider
-      console.log(chalk.gray('ℹ️  未检测到 shell 环境变量，配置为空，请运行 ccs config 添加 Provider'));
+      console.log(chalk.gray(`ℹ️  ${t('manager.emptyConfig')}`));
     }
 
     await saveConfig({ profiles });

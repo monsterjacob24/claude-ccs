@@ -10,6 +10,7 @@ import {
   getReloadCommand,
   hasCommentedClaudeFunction,
 } from '../utils/shell-config';
+import { t } from '../i18n';
 
 /**
  * teardown 命令选项
@@ -25,29 +26,29 @@ interface TeardownOptions {
 export async function teardownCommand(options: TeardownOptions = {}): Promise<void> {
   const { force = false, keepAlias = false } = options;
 
-  console.log(chalk.blue('🗑️  CCS Shell 集成移除\n'));
+  console.log(chalk.blue(`🗑️  ${t('teardown.title')}\n`));
 
   // 1. 检测 Shell
   const shellInfo = getShellInfo();
 
   if (!isSupportedShell(shellInfo.type)) {
-    console.error(chalk.red('❌ 不支持的 Shell'));
+    console.error(chalk.red(`❌ ${t('common.shell.unsupported')}`));
     process.exit(1);
   }
 
   console.log(chalk.gray(`Shell: ${shellInfo.type}`));
-  console.log(chalk.gray(`配置文件: ${shellInfo.configPath}\n`));
+  console.log(chalk.gray(`${t('status.shell.configFile', { path: shellInfo.configPath })}\n`));
 
   // 2. 检查配置文件
   if (!shellInfo.exists) {
-    console.log(chalk.yellow('ℹ️  配置文件未找到'));
-    console.log(chalk.gray('CCS 集成未安装'));
+    console.log(chalk.yellow(`ℹ️  ${t('status.shell.configMissing')}`));
+    console.log(chalk.gray(t('teardown.notInstalled')));
     return;
   }
 
   // 3. 检查是否已安装
   if (!isInstalled(shellInfo.configPath)) {
-    console.log(chalk.yellow('ℹ️  CCS 集成未安装'));
+    console.log(chalk.yellow(`ℹ️  ${t('teardown.notInstalled')}`));
     return;
   }
 
@@ -57,14 +58,14 @@ export async function teardownCommand(options: TeardownOptions = {}): Promise<vo
   const hasCommentedFn = hasCommentedClaudeFunction(content);
 
   if ((hasCommentedAlias || hasCommentedFn) && !keepAlias) {
-    console.log(chalk.yellow('⚠️  检测到被 CCS 注释的 claude 配置\n'));
+    console.log(chalk.yellow(`⚠️  ${t('teardown.detectedCommented')}\n`));
 
     if (!force) {
       const { restore } = await inquirer.prompt([
         {
           type: 'confirm',
           name: 'restore',
-          message: '是否恢复原有的 claude 配置?',
+          message: t('teardown.confirmRestore'),
           default: true,
         },
       ]);
@@ -78,7 +79,7 @@ export async function teardownCommand(options: TeardownOptions = {}): Promise<vo
           restored = restoreClaudeFunction(shellInfo.configPath) || restored;
         }
         if (restored) {
-          console.log(chalk.green('✓ 已恢复原有的 claude 配置\n'));
+          console.log(chalk.green(`✓ ${t('teardown.restored')}\n`));
         }
       }
     } else {
@@ -91,26 +92,26 @@ export async function teardownCommand(options: TeardownOptions = {}): Promise<vo
         restored = restoreClaudeFunction(shellInfo.configPath) || restored;
       }
       if (restored) {
-        console.log(chalk.green('✓ 已恢复原有的 claude 配置\n'));
+        console.log(chalk.green(`✓ ${t('teardown.restored')}\n`));
       }
     }
   } else if (keepAlias) {
-    console.log(chalk.gray('保持 claude 配置被注释\n'));
+    console.log(chalk.gray(`${t('teardown.keepCommented')}\n`));
   }
 
   // 5. 移除 shell function
   const removed = removeFunction(shellInfo.configPath);
 
   if (removed) {
-    console.log(chalk.green('✅ CCS Shell 集成卸载成功!\n'));
+    console.log(chalk.green(`✅ ${t('teardown.success')}\n`));
 
     const reloadCmd = getReloadCommand(shellInfo.type, shellInfo.configPath);
 
-    console.log(chalk.yellow('要应用更改，请复制并运行以下命令:'));
+    console.log(chalk.yellow(t('teardown.applyChanges')));
     console.log(chalk.cyan(`  ${reloadCmd}`));
-    console.log(chalk.gray('\n或重启终端'));
-    console.log(chalk.gray('\n说明: unset -f claude 会清除当前 shell 中的 claude function'));
+    console.log(chalk.gray(`\n${t('teardown.orRestart')}`));
+    console.log(chalk.gray(`\n${t('teardown.unsetNote')}`));
   } else {
-    console.log(chalk.yellow('⚠️  移除 CCS 集成失败'));
+    console.log(chalk.yellow(`⚠️  ${t('teardown.failed')}`));
   }
 }

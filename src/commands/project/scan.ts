@@ -2,21 +2,22 @@ import chalk from 'chalk';
 import inquirer from 'inquirer';
 import { scanProjects } from '../../utils/scanner';
 import { loadProjects, saveProjects } from '../../config/manager';
+import { t } from '../../i18n';
 
 export async function scanCommand(
   dir: string = process.cwd(),
   options: { yes?: boolean } = {}
 ): Promise<void> {
-  console.log(chalk.cyan(`正在扫描 ${dir} ...\n`));
+  console.log(chalk.cyan(`${t('scan.scanning', { dir })}\n`));
 
   const projects = await scanProjects(dir);
 
   if (projects.length === 0) {
-    console.log(chalk.yellow('未发现包含 .claude/ 的项目'));
+    console.log(chalk.yellow(t('scan.noneFound')));
     return;
   }
 
-  console.log(chalk.green(`发现 ${projects.length} 个项目:`));
+  console.log(chalk.green(t('scan.found', { count: projects.length })));
   projects.forEach((project, index) => {
     console.log(chalk.gray(`  ${index + 1}. ${project.name} (${project.path})`));
     if (project.description) {
@@ -31,7 +32,7 @@ export async function scanCommand(
       {
         type: 'confirm',
         name: 'confirm',
-        message: '是否注册这些项目?',
+        message: t('scan.confirmRegister'),
         default: true,
       },
     ]);
@@ -39,7 +40,7 @@ export async function scanCommand(
   }
 
   if (!confirm) {
-    console.log(chalk.gray('已取消'));
+    console.log(chalk.gray(t('common.cancelled')));
     return;
   }
 
@@ -60,5 +61,5 @@ export async function scanCommand(
 
   await saveProjects({ projects: projectList });
 
-  console.log(chalk.green(`\n✓ 已注册 ${projects.length} 个项目`));
+  console.log(chalk.green(`\n✓ ${t('scan.registered', { count: projects.length })}`));
 }

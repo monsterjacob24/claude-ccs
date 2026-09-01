@@ -5,6 +5,7 @@ import { initConfig, saveConfig } from '../config/manager';
 import { openInEditor, resolveEditor } from '../utils/editor';
 import { readShellEnv } from '../utils/shell-env';
 import { BUILD_CONFIG } from '../build-config';
+import { t } from '../i18n';
 import type { Profile } from '../types';
 
 // 默认配置由渠道构建配置驱动：内网给示例 profile，外网不预设任何 provider
@@ -28,7 +29,7 @@ export async function configCommand(): Promise<void> {
 
   if (Object.keys(config.profiles).length === 0) {
     await saveConfig(buildDefaultConfig());
-    console.log(chalk.green('✓ 已创建默认配置文件'));
+    console.log(chalk.green(`✓ ${t('config.defaultCreated')}`));
   }
 
   // 检测 shell 环境变量差异（仅在配置文件已存在时）
@@ -41,9 +42,11 @@ export async function configCommand(): Promise<void> {
       );
 
       if (!hasMatch) {
-        console.log(chalk.yellow('\n⚠️  检测到 shell 环境变量与现有配置不一致'));
+        console.log(chalk.yellow(`\n⚠️  ${t('config.shellEnvMismatch')}`));
         console.log(chalk.gray(`   Shell: ${shellEnv.ANTHROPIC_BASE_URL}`));
-        console.log(chalk.gray(`   提示: 运行 ${chalk.cyan('ccs config sync-env')} 同步配置\n`));
+        console.log(
+          chalk.gray(`   ${t('config.shellEnvHint', { cmd: chalk.cyan('ccs config sync-env') })}\n`)
+        );
       }
     }
   }
@@ -54,17 +57,19 @@ export async function configCommand(): Promise<void> {
   if (editor) {
     // 打开配置文件
     await openInEditor(CONFIG_FILE);
-    console.log(chalk.green(`✓ 使用 ${editor} 打开配置文件`));
+    console.log(chalk.green(`✓ ${t('config.openedWith', { editor })}`));
   } else {
     // 无可用编辑器，显示路径
-    console.log(chalk.yellow('⚠️  未检测到可用编辑器'));
-    console.log(chalk.cyan(`\n请手动打开配置文件: ${CONFIG_FILE}`));
-    console.log(chalk.gray(`提示: 运行 ${chalk.cyan('ccs config editor')} 设置默认编辑器`));
+    console.log(chalk.yellow(`⚠️  ${t('config.noEditor')}`));
+    console.log(chalk.cyan(`\n${t('config.openManually', { path: CONFIG_FILE })}`));
+    console.log(
+      chalk.gray(t('config.editorHint', { cmd: chalk.cyan('ccs config editor') }))
+    );
   }
 
   // 显示提示信息
-  console.log(chalk.gray(`\n配置文件路径: ${CONFIG_FILE}`));
-  console.log(chalk.gray('\n提示:'));
-  console.log(chalk.gray('- 在 profiles 中添加你的 Provider 配置'));
-  console.log(chalk.gray('- 保存后即可使用 ccs 命令切换'));
+  console.log(chalk.gray(`\n${t('config.filePath', { path: CONFIG_FILE })}`));
+  console.log(chalk.gray(`\n${t('config.tips')}`));
+  console.log(chalk.gray(`- ${t('config.tip1')}`));
+  console.log(chalk.gray(`- ${t('config.tip2')}`));
 }

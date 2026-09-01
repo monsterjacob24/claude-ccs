@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 export function formatRelativeTime(isoString: string): string {
   const date = new Date(isoString);
   const now = new Date();
@@ -9,19 +11,19 @@ export function formatRelativeTime(isoString: string): string {
 
   let relative: string;
   if (diffSeconds < 60) {
-    relative = '刚刚';
+    relative = t('time.justNow');
   } else if (diffMinutes < 60) {
-    relative = `${diffMinutes}分钟前`;
+    relative = t('time.minutesAgo', { n: diffMinutes });
   } else if (diffHours < 24) {
-    relative = `${diffHours}小时前`;
+    relative = t('time.hoursAgo', { n: diffHours });
   } else if (diffDays < 30) {
-    relative = `${diffDays}天前`;
+    relative = t('time.daysAgo', { n: diffDays });
   } else if (diffDays < 365) {
     const months = Math.floor(diffDays / 30);
-    relative = `${months}个月前`;
+    relative = t('time.monthsAgo', { n: months });
   } else {
     const years = Math.floor(diffDays / 365);
-    relative = `${years}年前`;
+    relative = t('time.yearsAgo', { n: years });
   }
 
   // 格式化为 YYYY-MM-DD HH:mm:ss

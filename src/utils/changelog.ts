@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import chalk from 'chalk';
 import { compareVersions } from './update-check';
+import { t } from '../i18n';
 
 /** 包内 README 路径（与 version.ts 读 package.json 同一相对定位：包根目录） */
 function getReadmePath(): string {
@@ -101,7 +102,7 @@ export function printChangelog(
 ): void {
   console.log();
   console.log(
-    chalk.cyan.bold(`📦 CCS 已更新：${previousVersion} → ${currentVersion}`)
+    chalk.cyan.bold(`📦 ${t('changelog.updatedTitle', { from: previousVersion, to: currentVersion })}`)
   );
   console.log();
 

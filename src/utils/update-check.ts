@@ -8,6 +8,7 @@ import chalk from 'chalk';
 import { getVersion } from './version';
 import { BUILD_CONFIG } from '../build-config';
 import { writeJSON } from './file';
+import { t } from '../i18n';
 
 const execAsync = promisify(exec);
 
@@ -186,7 +187,7 @@ export async function maybeNotifyAndScheduleCheck(): Promise<void> {
     if (compareVersions(currentVersion, state.latestVersion) < 0) {
       console.log(
         chalk.gray(
-          `\n💡 CCS 新版本可用: ${state.latestVersion}（当前 ${currentVersion}），运行 ccs update 更新\n`
+          `\n💡 ${t('updateCheck.newVersion', { latest: state.latestVersion, current: currentVersion })}\n`
         )
       );
     } else {

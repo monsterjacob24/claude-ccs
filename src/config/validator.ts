@@ -1,4 +1,5 @@
 import { Config, Profile, ValidationResult } from '../types';
+import { t } from '../i18n';
 
 export function validateConfig(config: any): config is Config {
   if (!config || typeof config !== 'object') {
@@ -60,14 +61,14 @@ export function validateProfileWithDetails(profile: Profile): ValidationResult {
 
   // 验证 ANTHROPIC_BASE_URL
   if (!profile.ANTHROPIC_BASE_URL) {
-    errors.push('ANTHROPIC_BASE_URL 是必填项');
+    errors.push(t('validator.urlRequired'));
   } else if (!validateUrl(profile.ANTHROPIC_BASE_URL)) {
-    errors.push('ANTHROPIC_BASE_URL 必须是有效的 URL 格式（http:// 或 https://）');
+    errors.push(t('validator.urlInvalid'));
   }
 
   // 验证 ANTHROPIC_AUTH_TOKEN
   if (!isNonEmpty(profile.ANTHROPIC_AUTH_TOKEN)) {
-    errors.push('ANTHROPIC_AUTH_TOKEN 是必填项且不能为空');
+    errors.push(t('validator.tokenRequired'));
   }
 
   // ANTHROPIC_MODEL 是可选的，空字符串视为未设置

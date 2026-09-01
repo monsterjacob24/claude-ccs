@@ -1,5 +1,6 @@
 import chalk from 'chalk';
 import { teardownCommand } from './teardown';
+import { t } from '../i18n';
 
 /**
  * uninstall 命令选项
@@ -14,8 +15,8 @@ interface UninstallOptions {
  */
 export async function uninstallCommand(options: UninstallOptions = {}): Promise<void> {
   // 显示 deprecation warning
-  console.log(chalk.yellow('⚠️  警告: `ccs uninstall` 命令已废弃'));
-  console.log(chalk.yellow('   v1.0.0 版本将移除此命令，请使用 `ccs teardown` 代替\n'));
+  console.log(chalk.yellow(`⚠️  ${t('uninstall.deprecated')}`));
+  console.log(chalk.yellow(`   ${t('uninstall.deprecatedHint')}\n`));
 
   // 调用新的 teardown 命令
   await teardownCommand(options);

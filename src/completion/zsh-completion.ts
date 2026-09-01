@@ -20,9 +20,9 @@ export function generateZshCompletion(): string {
 _ccs() {
   local -a commands
 
-  # 根据已输入的命令提供相应的补全
+  # Provide completion based on the current command position
   if [[ $CURRENT -eq 2 ]]; then
-    # 补全主命令
+    # Complete main commands
     commands=(
       ${Object.entries(COMMAND_DESCRIPTIONS)
         .filter(([key]) => MAIN_COMMANDS.includes(key))
@@ -31,7 +31,7 @@ _ccs() {
     )
     _describe 'command' commands
   elif [[ $CURRENT -eq 3 ]]; then
-    # 补全子命令或选项
+    # Complete subcommands or options
     case \${words[2]} in
       config)
         commands=(
@@ -79,7 +79,7 @@ _ccs() {
   fi
 }
 
-# 确保 zsh 补全系统已初始化（compdef 需要 compinit 先加载）
+# Ensure the zsh completion system is initialized (compdef requires compinit)
 if ! (( $+functions[compdef] )); then
   autoload -Uz compinit
   compinit -C
