@@ -4,6 +4,8 @@
 
 快速切换 [Claude Code](https://claude.com/claude-code) 项目的 AI Provider 配置，告别手动编辑配置文件。
 
+遇到问题或有建议？欢迎提 [Issue](https://github.com/monsterjacob24/claude-ccs/issues) 反馈。
+
 ## 安装
 
 ```bash
@@ -59,9 +61,11 @@ ccs
 | `ccs` | 切换 Provider |
 | `ccs config` | 编辑配置 |
 | `ccs config editor` | 设置打开配置使用的编辑器 |
+| `ccs config lang` | 查看/设置界面语言（auto/zh/en） |
 | `ccs config sync-env` | 从 shell 环境变量同步 |
 | `ccs status` | 查看当前配置 |
 | `ccs status --shell` | 查看 Shell 集成状态 |
+| `ccs doctor` | 诊断配置问题 |
 | `ccs setup` | 设置 Shell 集成（自动在 `claude` 命令前运行 ccs） |
 | `ccs teardown` | 移除 Shell 集成 |
 | `ccs -v, --version` | 查看版本号 |
@@ -148,6 +152,21 @@ ccs status --shell
 
 ## 更新日志（Changelog）
 
+### 0.18.0
+- **新增 `ccs doctor` 诊断命令**
+  - 一键检查 8 项：settings.local.json 合法性、Profile 匹配、onboarding 状态、Shell 环境变量冲突、用户级 settings.json、git 忽略状态、Claude Code 版本、Profile 完整性
+  - 每项给出 ✅/⚠️/❌ 与修复建议；存在故障时以非零码退出，可用于脚本
+- **修复第三方 Provider 首次交互启动闪退**
+  - 根因：Claude Code 首次交互启动硬编码检查 api.anthropic.com（无视自定义端点），受限网络下 403 后进程直接退出
+  - 切换到第三方 Provider 后自动在 `~/.claude.json` 顶层写入 `hasCompletedOnboarding: true`（写入前自动备份），官方端点不受影响；`--no-onboarding-fix` 可跳过
+- **新增 token 泄露防护**
+  - 切换后检测项目 `.claude/settings.local.json` 的 git 状态：已被 git 跟踪时红色警告并给出 `git rm --cached` 修复指引；未被 .gitignore 忽略时询问并一键追加（写入前备份）
+- **界面支持中英双语**
+  - 按系统语言自动切换：中文环境显示中文，其他语言统一英文；写入用户机器的 shell 集成与补全脚本同样按语言生成
+  - 新增 `ccs config lang [auto|zh|en]` 固定界面语言，显式配置优先于系统检测
+- **修正提示中已废弃的命令名**
+  - help / status / setup 提示中残留的 `ccs install` / `ccs uninstall` 统一为 `ccs setup` / `ccs teardown`；Shell 集成模板版本升至 0.9.3，重新运行 `ccs setup` 生效
+
 ### 0.17.1
 - **修复新版本提示误报**
   - 修复本地版本高于 registry 版本时（如本地构建未发布），仍提示"新版本可用"的问题：提示前重新比较当前版本，缓存过期时自动清除标记
@@ -198,6 +217,8 @@ MIT
 # CCS - Claude Config Switcher (English)
 
 Quickly switch the AI Provider configuration for [Claude Code](https://claude.com/claude-code) projects — no more manual config editing.
+
+Found a problem or have a suggestion? Please open an [issue](https://github.com/monsterjacob24/claude-ccs/issues).
 
 ## Install
 
@@ -254,9 +275,11 @@ ccs
 | `ccs` | Switch provider |
 | `ccs config` | Edit config |
 | `ccs config editor` | Set the editor used to open the config |
+| `ccs config lang` | Show or set the interface language (auto/zh/en) |
 | `ccs config sync-env` | Sync from shell environment variables |
 | `ccs status` | Show current config |
 | `ccs status --shell` | Show shell integration status |
+| `ccs doctor` | Diagnose configuration issues |
 | `ccs setup` | Set up shell integration (runs `ccs` before `claude`) |
 | `ccs teardown` | Remove shell integration |
 | `ccs -v, --version` | Show version |
@@ -342,6 +365,21 @@ ccs status --shell
 ```
 
 ## Changelog
+
+### 0.18.0
+- **New `ccs doctor` command**
+  - One-shot check of 8 items: settings.local.json validity, profile match, onboarding status, shell environment conflicts, user-level settings.json, git ignore status, Claude Code version, and profile completeness
+  - Each item reports ✅/⚠️/❌ with a fix hint; exits non-zero when failures are found, so it can be used in scripts
+- **Fix first interactive launch crash on third-party providers**
+  - Root cause: the first interactive launch of Claude Code hard-codes a check against api.anthropic.com (ignoring custom endpoints); on restricted networks a 403 exits the process
+  - After switching to a third-party provider, ccs automatically writes `hasCompletedOnboarding: true` to the top level of `~/.claude.json` (with a backup); the official endpoint is unaffected; skip with `--no-onboarding-fix`
+- **Token leak protection**
+  - After switching, ccs checks the git status of the project's `.claude/settings.local.json`: tracked by git → red warning with a `git rm --cached` fix; not ignored by .gitignore → asks and appends the entry in one step (with a backup)
+- **Bilingual UI (Chinese / English)**
+  - Follows the system language automatically: Chinese for zh locales, English for everything else; shell integration and completion scripts written to your machine are generated in the same language
+  - New `ccs config lang [auto|zh|en]` pins the interface language; an explicit setting takes precedence over system detection
+- **Fix deprecated command names left in hints**
+  - Leftover `ccs install` / `ccs uninstall` mentions in help / status / setup hints are now `ccs setup` / `ccs teardown`; shell integration template version bumped to 0.9.3 — re-run `ccs setup` to apply
 
 ### 0.17.1
 - **Fix false "new version available" notice**

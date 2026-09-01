@@ -1,8 +1,16 @@
 {
     "name": "claude-ccs",
-    "version": "0.17.1",
+    "version": "0.18.0",
     "description": "切换 Claude Code Provider 配置的 CLI 工具 / CLI tool to switch Claude Code provider configurations",
     "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/monsterjacob24/claude-ccs.git"
+    },
+    "bugs": {
+        "url": "https://github.com/monsterjacob24/claude-ccs/issues"
+    },
+    "homepage": "https://github.com/monsterjacob24/claude-ccs",
     "keywords": [
         "claude",
         "claude-code",

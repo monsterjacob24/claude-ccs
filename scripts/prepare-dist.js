@@ -25,6 +25,9 @@ const distPackage = {
   version: rootPackage.version,
   description: rootPackage.description,
   license: rootPackage.license,
+  repository: rootPackage.repository,
+  bugs: rootPackage.bugs,
+  homepage: rootPackage.homepage,
   keywords: rootPackage.keywords,
   bin: {
     ccs: 'bin/ccs.js'
